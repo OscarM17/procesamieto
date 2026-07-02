@@ -2,6 +2,8 @@ import express from 'express';
 import dotenv from 'dotenv';
 import cors from 'cors';
 import parqueoRutas from './routes/parqueo.route.js';
+import usuarioRutas from './routes/usuario.route.js';
+
 dotenv.config();
 
 const NAME = process.env.SERVER_NAME;
@@ -24,6 +26,7 @@ app.get('/', (req, res) => {
 });
 
 app.use("/api/parqueo", parqueoRutas);
+app.use("/api/usuarios", usuarioRutas);
 
 app.listen(PORT, () => {
   console.log(`${NAME} version ${VERSION} is running on port http://localhost:${PORT}`);
