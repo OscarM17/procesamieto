@@ -1,179 +1,48 @@
-import { useState } from 'react'
-import './App.css'
+import { useState } from 'react';
+import Alert from './components/Alert.jsx';
+import ParkingForm from './components/ParkingForm.jsx';
+import ResultCard from './components/ResultCard.jsx';
+import { calcularCobro } from './services/parqueoService.js';
 
 function App() {
-  const [formData, setFormData] = useState({
-    placa: '',
-    tipo: 'carro',
-    horas: '',
-    minutos: ''
-  })
-  const [result, setResult] = useState(null)
-  const [loading, setLoading] = useState(false)
-  const [error, setError] = useState(null)
+  const [resultado, setResultado] = useState(null);
+  const [error, setError] = useState('');
+  const [cargando, setCargando] = useState(false);
 
-  const handleChange = (e) => {
-    const { name, value } = e.target
-    setFormData(prev => ({
-      ...prev,
-      [name]: value
-    }))
-  }
-
-  const handleSubmit = async (e) => {
-    e.preventDefault()
-    setLoading(true)
-    setError(null)
-    setResult(null)
+  async function handleCalcular(datos) {
+    setCargando(true);
+    setError('');
 
     try {
-      const horas = parseInt(formData.horas, 10)
-      const minutos = parseInt(formData.minutos, 10)
-
-      const response = await fetch(`${import.meta.env.VITE_API_URL}/api/parqueo/calcular`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({
-          placa: formData.placa,
-          tipo: formData.tipo,
-          horas,
-          minutos
-        })
-      })
-
-      const data = await response.json()
-
-      if (!response.ok) {
-        setError(data.error || 'Error al procesar la solicitud')
-        return
-      }
-
-      setResult(data)
-      setFormData({
-        placa: '',
-        tipo: 'carro',
-        horas: '',
-        minutos: ''
-      })
+      const respuesta = await calcularCobro(datos);
+      setResultado(respuesta);
     } catch (err) {
-      setError('Error al conectar con el servidor: ' + err.message)
+      setResultado(null);
+      setError(err.message);
     } finally {
-      setLoading(false)
+      setCargando(false);
     }
   }
 
   return (
-    <div className="app">
-      <div className="container">
-        <div className="header">
-          <h1>🅿️ Sistema de Parqueo</h1>
-          <p>Calcula el cobro de estacionamiento</p>
+    <main className="app-shell">
+      <section className="workspace" aria-labelledby="page-title">
+        <div className="heading">
+          <p className="eyebrow">Sistema de Parqueo</p>
+          <h1 id="page-title">Cobro de parqueo</h1>
         </div>
 
-        <form onSubmit={handleSubmit} className="form">
-          <div className="form-group">
-            <label htmlFor="placa">Placa del Vehículo</label>
-            <input
-              type="text"
-              id="placa"
-              name="placa"
-              value={formData.placa}
-              onChange={handleChange}
-              placeholder="Ej: ABC123"
-              required
-            />
-          </div>
+        <div className="calculator-layout">
+          <ParkingForm onSubmit={handleCalcular} loading={cargando} />
 
-          <div className="form-group">
-            <label htmlFor="tipo">Tipo de Vehículo</label>
-            <select
-              id="tipo"
-              name="tipo"
-              value={formData.tipo}
-              onChange={handleChange}
-            >
-              <option value="carro">Carro ($1200/hora)</option>
-              <option value="moto">Moto ($500/hora)</option>
-            </select>
-          </div>
-
-          <div className="form-row">
-            <div className="form-group">
-              <label htmlFor="horas">Horas</label>
-              <input
-                type="number"
-                id="horas"
-                name="horas"
-                value={formData.horas}
-                onChange={handleChange}
-                placeholder="0"
-                min="0"
-                required
-              />
-            </div>
-            <div className="form-group">
-              <label htmlFor="minutos">Minutos</label>
-              <input
-                type="number"
-                id="minutos"
-                name="minutos"
-                value={formData.minutos}
-                onChange={handleChange}
-                placeholder="0"
-                min="0"
-                max="59"
-                required
-              />
-            </div>
-          </div>
-
-          <button type="submit" disabled={loading} className="btn-submit">
-            {loading ? 'Calculando...' : 'Calcular Cobro'}
-          </button>
-        </form>
-
-        {error && (
-          <div className="alert alert-error">
-            <strong>Error:</strong> {error}
-          </div>
-        )}
-
-        {result && (
-          <div className="result">
-            <h2>Resultado del Cálculo</h2>
-            <div className="result-grid">
-              <div className="result-item">
-                <span className="label">Placa</span>
-                <span className="value">{result.placa}</span>
-              </div>
-              <div className="result-item">
-                <span className="label">Tipo</span>
-                <span className="value">{result.tipo === 'carro' ? '🚗 Carro' : '🏍️ Moto'}</span>
-              </div>
-              <div className="result-item">
-                <span className="label">Tarifa</span>
-                <span className="value">${result.tarifa.toLocaleString()}</span>
-              </div>
-              <div className="result-item">
-                <span className="label">Tiempo</span>
-                <span className="value">{result.tiempo}</span>
-              </div>
-              <div className="result-item">
-                <span className="label">Horas Cobradas</span>
-                <span className="value">{result.horasCobradas}</span>
-              </div>
-              <div className="result-item highlight">
-                <span className="label">Total a Pagar</span>
-                <span className="value">${result.total.toLocaleString()}</span>
-              </div>
-            </div>
-          </div>
-        )}
-      </div>
-    </div>
-  )
+          <section className="result-panel" aria-live="polite">
+            {error && <Alert message={error} />}
+            <ResultCard result={resultado} />
+          </section>
+        </div>
+      </section>
+    </main>
+  );
 }
 
-export default App
+export default App;
